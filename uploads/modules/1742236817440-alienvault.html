@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlienVault OTX Scanner</title>
+    <script>
+        function saveApiKey() {
+            const apiKey = document.getElementById("apiKey").value;
+            localStorage.setItem("otx_api_key", apiKey);
+            alert("Chave API salva!");
+        }
+
+        function getApiKey() {
+            return localStorage.getItem("otx_api_key");
+        }
+
+        function showSection(section) {
+            document.getElementById("scannerSection").style.display = section === 'scanner' ? 'block' : 'none';
+            document.getElementById("configSection").style.display = section === 'config' ? 'block' : 'none';
+        }
+
+        async function fetchIndicator() {
+            const type = document.getElementById("indicatorType").value;
+            const value = document.getElementById("indicatorInput").value;
+            const section = document.getElementById("sectionInput").value;
+            
+            if (!value || !section) {
+                alert("Preencha todos os campos!");
+                return;
+            }
+            
+            const url = `https://otx.alienvault.com/api/v1/indicators/${type}/${value}/${section}`;
+            const response = await fetch(url, {
+                method: "GET",
+                headers: {
+                    "X-OTX-API-KEY": getApiKey()
+                }
+            });
+            
+            if (!response.ok) {
+                alert("Erro ao buscar os dados. Verifique a API Key e os valores inseridos.");
+                return;
+            }
+            
+            const result = await response.json();
+            document.getElementById("output").innerText = JSON.stringify(result, null, 2);
+            createDownloadButton(result);
+        }
+
+        function createDownloadButton(result) {
+            const button = document.getElementById("downloadBtn");
+            button.style.display = "block";
+            button.onclick = () => downloadAsPDF(result);
+        }
+
+        function downloadAsPDF(result) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text(JSON.stringify(result, null, 2), 10, 10);
+            doc.save("resultado.pdf");
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <h1>AlienVault OTX Scanner</h1>
+    <nav>
+        <button onclick="showSection('scanner')">Scanner</button>
+        <button onclick="showSection('config')">Configurações</button>
+    </nav>
+    <hr>
+    
+    <div id="scannerSection">
+        <h2>Buscar Indicadores</h2>
+        <select id="indicatorType">
+            <option value="IPv4">IP (IPv4)</option>
+            <option value="IPv6">IP (IPv6)</option>
+            <option value="domain">Domínio</option>
+            <option value="hostname">Hostname</option>
+            <option value="file">Hash de Arquivo</option>
+            <option value="url">URL</option>
+        </select>
+        <input type="text" id="indicatorInput" placeholder="Digite o valor">
+        <input type="text" id="sectionInput" placeholder="Seção (ex: general, malware)">
+        <button onclick="fetchIndicator()">Buscar</button>
+        
+        <hr>
+        <h2>Resultado:</h2>
+        <pre id="output"></pre>
+        <button id="downloadBtn" style="display: none;">Baixar Resultado como PDF</button>
+    </div>
+
+    <div id="configSection" style="display: none;">
+        <h2>Configurações</h2>
+        <label for="apiKey">Chave da API:</label>
+        <input type="text" id="apiKey" placeholder="Insira sua chave API">
+        <button onclick="saveApiKey()">Salvar Chave</button>
+    </div>
+</body>
+</html>
